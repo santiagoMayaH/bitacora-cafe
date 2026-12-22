@@ -1,26 +1,26 @@
 import express from 'express';
+import pg from 'pg';
 
 const app = express();
-app.use(express.json()); // lee el JSON que llega
+app.use(express.json());
 
-const cafes = [
-  { id: 1, nombre: 'Huila', metodo: 'V60', puntaje: 4 }
-];
+const db = new pg.Pool({ connectionString: process.env.DATABASE_URL });
 
-// Listar cafés
-app.get('/api/cafes', (req, res) => {
-  res.json(cafes);
+app.get('/api/cafes', async (req, res) => {
+  const { rows } = await db.query('SELECT * FROM cafes ORDER BY id');
+  res.json(rows);
 });
 
-// Crear un café
-app.post('/api/cafes', (req, res) => {
+app.post('/api/cafes', async (req, res) => {
   const { nombre, metodo, puntaje } = req.body ?? {};
-  if (!nombre || !metodo || !(puntaje >= 1 && puntaje <= 5)) {
+  if (!nombre || !metodo || !Number.isInteger(puntaje) || puntaje < 1 || puntaje > 5) {
     return res.status(400).json({ error: 'Datos inválidos' });
   }
-  const cafe = { id: cafes.length + 1, nombre, metodo, puntaje };
-  cafes.push(cafe);
-  res.status(201).json(cafe);
+  const { rows } = await db.query(
+    'INSERT INTO cafes (nombre, metodo, puntaje) VALUES ($1, $2, $3) RETURNING *',
+    [nombre, metodo, puntaje]
+  );
+  res.status(201).json(rows[0]);
 });
 
 const PORT = process.env.PORT || 3000;
