@@ -7,12 +7,18 @@
     <option>Aeropress</option>
     <option>Espresso</option>
   </select>
-  <input #p type="number" min="1" max="5" value="4" required>
+    <select #p aria-label="Calificación">
+    <option value="5">★★★★★ Excelente</option>
+    <option value="4" selected>★★★★ Muy bueno</option>
+    <option value="3">★★★ Bueno</option>
+    <option value="2">★★ Regular</option>
+    <option value="1">★ Malo</option>
+  </select>
   <button>Guardar</button>
 </form>
 <ul>
   @for (cafe of cafes(); track cafe.id) {
-    <li>{{ cafe.nombre }} · {{ cafe.metodo }} · {{ cafe.puntaje }}/5</li>
+        <li><strong>{{ cafe.nombre }}</strong> · {{ cafe.metodo }} · {{ '★'.repeat(cafe.puntaje) }}</li>
   } @empty {
     <li>Aún no hay cafés</li>
   }
