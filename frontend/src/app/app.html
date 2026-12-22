@@ -1,5 +1,15 @@
 <h1>☕ Bitácora de café</h1>
-
+<form #form (submit)="$event.preventDefault(); guardar(n.value, m.value, p.value, form)">
+  <input #n placeholder="Nombre del café" required>
+  <select #m>
+    <option>V60</option>
+    <option>Prensa francesa</option>
+    <option>Aeropress</option>
+    <option>Espresso</option>
+  </select>
+  <input #p type="number" min="1" max="5" value="4" required>
+  <button>Guardar</button>
+</form>
 <ul>
   @for (cafe of cafes(); track cafe.id) {
     <li>{{ cafe.nombre }} · {{ cafe.metodo }} · {{ cafe.puntaje }}/5</li>

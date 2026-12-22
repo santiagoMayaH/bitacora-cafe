@@ -21,4 +21,12 @@ export class App {
     this.http.get<Cafe[]>('/api/cafes')
       .subscribe(datos => this.cafes.set(datos));
   }
+  
+    protected guardar(nombre: string, metodo: string, puntaje: string, form: HTMLFormElement) {
+    const cafe = { nombre, metodo, puntaje: Number(puntaje) };
+    this.http.post<Cafe>('/api/cafes', cafe).subscribe(nuevo => {
+      this.cafes.update(lista => [...lista, nuevo]);
+      form.reset();
+    });
+  }
 }
