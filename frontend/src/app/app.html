@@ -1,24 +1,76 @@
 <h1>☕ Bitácora de café</h1>
-<form #form (submit)="$event.preventDefault(); guardar(n.value, m.value, p.value, form)">
-  <input #n placeholder="Nombre del café" required>
-  <select #m>
-    <option>V60</option>
-    <option>Prensa francesa</option>
-    <option>Aeropress</option>
-    <option>Espresso</option>
+
+<button type="button" (click)="mostrarForm.set(!mostrarForm())">
+  {{ mostrarForm() ? 'Cerrar' : '+ Nueva cata' }}
+</button>
+
+<form #form [hidden]="!mostrarForm()" (submit)="$event.preventDefault(); guardar(form)">
+  <input name="nombre" placeholder="Nombre del café" required>
+  <select name="region">
+    <option value="" disabled selected hidden>Región</option>
+    <option>Antioquia</option><option>Cauca</option><option>Huila</option>
+    <option>Nariño</option><option>Quindío</option><option>Tolima</option>
+    <option>Otra</option>
   </select>
-    <select #p aria-label="Calificación">
+  <select name="proceso">
+    <option value="" disabled selected hidden>Proceso</option>
+    <option>Lavado</option><option>Natural</option><option>Honey</option>
+  </select>
+  <select name="tueste">
+    <option value="" disabled selected hidden>Tueste</option>
+    <option>Claro</option><option>Medio</option><option>Oscuro</option>
+  </select>
+  <select name="metodo">
+    <option value="" disabled selected hidden>Método</option>
+    <option>V60</option><option>Prensa francesa</option>
+    <option>Aeropress</option><option>Espresso</option>
+  </select>
+  <select name="molienda">
+    <option value="" disabled selected hidden>Molienda</option>
+    <option>Fina</option><option>Media</option><option>Gruesa</option>
+  </select>
+  <input name="gramos" type="number" min="1" step="0.1" placeholder="Café (g)">
+  <input name="agua_ml" type="number" min="1" placeholder="Agua (ml)">
+  <input name="temperatura" type="number" min="1" max="100" placeholder="Temp. (°C)">
+  <input name="notas" placeholder="Notas: chocolate, frutal...">
+  <select name="puntaje" aria-label="Calificación">
     <option value="5">★★★★★ Excelente</option>
     <option value="4" selected>★★★★ Muy bueno</option>
     <option value="3">★★★ Bueno</option>
     <option value="2">★★ Regular</option>
     <option value="1">★ Malo</option>
   </select>
-  <button>Guardar</button>
+  <button>Guardar cata</button>
 </form>
+
 <ul>
-  @for (cafe of cafes(); track cafe.id) {
-        <li><strong>{{ cafe.nombre }}</strong> · {{ cafe.metodo }} · {{ '★'.repeat(cafe.puntaje) }}</li>
+  @for (cafe of recientes(); track cafe.id) {
+    <li>
+      <header>
+        <strong>{{ cafe.nombre }}</strong>
+        <span class="estrellas">{{ '★'.repeat(cafe.puntaje) + '☆'.repeat(5 - cafe.puntaje) }}</span>
+      </header>
+      <div class="chips">
+        @if (cafe.region) { <span>{{ cafe.region }}</span> }
+        @if (cafe.proceso) { <span>{{ cafe.proceso }}</span> }
+        <span>{{ cafe.metodo }}</span>
+      </div>
+      <div class="chips">
+        @for (nota of etiquetas(cafe.notas); track $index) {
+          <span [style.background]="color(nota)">● {{ nota }}</span>
+        }
+      </div>
+      @if (cafe.gramos || cafe.agua_ml || cafe.temperatura || cafe.molienda || cafe.tueste) {
+        <details>
+          <summary>Ver receta</summary>
+          @if (cafe.gramos) { <p>Café: {{ cafe.gramos }} g</p> }
+          @if (cafe.agua_ml) { <p>Agua: {{ cafe.agua_ml }} ml</p> }
+          @if (cafe.temperatura) { <p>Temperatura: {{ cafe.temperatura }} °C</p> }
+          @if (cafe.molienda) { <p>Molienda: {{ cafe.molienda }}</p> }
+          @if (cafe.tueste) { <p>Tueste: {{ cafe.tueste }}</p> }
+        </details>
+      }
+    </li>
   } @empty {
     <li>Aún no hay cafés</li>
   }

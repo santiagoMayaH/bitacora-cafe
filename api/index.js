@@ -11,14 +11,27 @@ app.get('/api/cafes', async (req, res) => {
   res.json(rows);
 });
 
+const columnas = ['nombre', 'metodo', 'puntaje', 'region', 'proceso',
+  'tueste', 'molienda', 'gramos', 'agua_ml', 'temperatura', 'notas'];
+
 app.post('/api/cafes', async (req, res) => {
-  const { nombre, metodo, puntaje } = req.body ?? {};
-  if (!nombre || !metodo || !Number.isInteger(puntaje) || puntaje < 1 || puntaje > 5) {
+  const cafe = req.body ?? {};
+  const { nombre, metodo, puntaje, gramos, agua_ml, temperatura } = cafe;
+
+  const positivo = v => v == null || (typeof v === 'number' && v > 0);
+
+  if (!nombre || !metodo || !Number.isInteger(puntaje) || puntaje < 1 || puntaje > 5 ||
+      !positivo(gramos) || !positivo(agua_ml) || !positivo(temperatura) || temperatura > 100) {
     return res.status(400).json({ error: 'Datos inválidos' });
   }
+
+  const valores = columnas.map(c => cafe[c] ?? null);
+  const marcadores = columnas.map((_, i) => `$${i + 1}`);
+
   const { rows } = await db.query(
-    'INSERT INTO cafes (nombre, metodo, puntaje) VALUES ($1, $2, $3) RETURNING *',
-    [nombre, metodo, puntaje]
+    `INSERT INTO cafes (${columnas.join(', ')})
+     VALUES (${marcadores.join(', ')}) RETURNING *`,
+    valores
   );
   res.status(201).json(rows[0]);
 });
