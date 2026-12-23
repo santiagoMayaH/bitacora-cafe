@@ -5,41 +5,54 @@
 </button>
 
 <form #form [hidden]="!mostrarForm()" (submit)="$event.preventDefault(); guardar(form)">
-  <input name="nombre" placeholder="Nombre del café" required>
-  <select name="region">
-    <option value="" disabled selected hidden>Región</option>
+  <label>Nombre<input name="nombre" required></label>
+  <label>Región<select name="region">
+    <option value="" disabled selected hidden>Elegir</option>
     <option>Antioquia</option><option>Cauca</option><option>Huila</option>
-    <option>Nariño</option><option>Quindío</option><option>Tolima</option>
-    <option>Otra</option>
-  </select>
-  <select name="proceso">
-    <option value="" disabled selected hidden>Proceso</option>
+    <option>Nariño</option><option>Quindío</option><option>Tolima</option><option>Otra</option>
+  </select></label>
+  <label>Proceso<select name="proceso">
+    <option value="" disabled selected hidden>Elegir</option>
     <option>Lavado</option><option>Natural</option><option>Honey</option>
-  </select>
-  <select name="tueste">
-    <option value="" disabled selected hidden>Tueste</option>
+  </select></label>
+  <label>Tueste<select name="tueste">
+    <option value="" disabled selected hidden>Elegir</option>
     <option>Claro</option><option>Medio</option><option>Oscuro</option>
-  </select>
-  <select name="metodo">
-    <option value="" disabled selected hidden>Método</option>
+  </select></label>
+  <label>Método<select #m name="metodo" required (change)="metodo.set(m.value)">
+    <option value="" disabled selected hidden>Elegir</option>
     <option>V60</option><option>Prensa francesa</option>
     <option>Aeropress</option><option>Espresso</option>
-  </select>
-  <select name="molienda">
-    <option value="" disabled selected hidden>Molienda</option>
+  </select></label>
+  <label>Molienda<select name="molienda">
+    <option value="" disabled selected hidden>Elegir</option>
     <option>Fina</option><option>Media</option><option>Gruesa</option>
-  </select>
-  <input name="gramos" type="number" min="1" step="0.1" placeholder="Café (g)">
-  <input name="agua_ml" type="number" min="1" placeholder="Agua (ml)">
-  <input name="temperatura" type="number" min="1" max="100" placeholder="Temp. (°C)">
-  <input name="notas" placeholder="Notas: chocolate, frutal...">
-  <select name="puntaje" aria-label="Calificación">
+  </select></label>
+  <label>Café (g)<input name="gramos" type="number" min="5" max="100" step="0.1"></label>
+  <label>Agua (ml)<input name="agua_ml" type="number" min="20" max="2000"></label>
+  <label>Temperatura (°C)<input name="temperatura" type="number" min="70" max="100"></label>
+    <details class="notas">
+    <summary>Notas de sabor</summary>
+    @for (cat of categorias; track cat.nombre) {
+      <div class="grupo">
+        <small>{{ cat.nombre }}</small>
+        @for (n of cat.notas; track n) {
+          <label class="nota">
+            <input type="checkbox" name="notas" [value]="n">
+            <span [style.background]="cat.color">{{ n }}</span>
+          </label>
+        }
+      </div>
+    }
+  </details>
+  <label>Calificación<select name="puntaje">
     <option value="5">★★★★★ Excelente</option>
     <option value="4" selected>★★★★ Muy bueno</option>
     <option value="3">★★★ Bueno</option>
     <option value="2">★★ Regular</option>
     <option value="1">★ Malo</option>
-  </select>
+  </select></label>
+  
   <button>Guardar cata</button>
 </form>
 
@@ -63,13 +76,10 @@
       @if (cafe.gramos || cafe.agua_ml || cafe.temperatura || cafe.molienda || cafe.tueste) {
         <details>
           <summary>Ver receta</summary>
-          @if (cafe.gramos) { <p>Café: {{ cafe.gramos }} g</p> }
-          @if (cafe.agua_ml) { <p>Agua: {{ cafe.agua_ml }} ml</p> }
-          @if (cafe.temperatura) { <p>Temperatura: {{ cafe.temperatura }} °C</p> }
-          @if (cafe.molienda) { <p>Molienda: {{ cafe.molienda }}</p> }
-          @if (cafe.tueste) { <p>Tueste: {{ cafe.tueste }}</p> }
+          <p>{{ receta(cafe) }}</p>
         </details>
       }
+      <button type="button" class="borrar" (click)="eliminar(cafe)">Eliminar</button>
     </li>
   } @empty {
     <li>Aún no hay cafés</li>

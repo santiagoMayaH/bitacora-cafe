@@ -18,10 +18,12 @@ app.post('/api/cafes', async (req, res) => {
   const cafe = req.body ?? {};
   const { nombre, metodo, puntaje, gramos, agua_ml, temperatura } = cafe;
 
-  const positivo = v => v == null || (typeof v === 'number' && v > 0);
+    const enRango = (v, min, max) =>
+    v == null || (typeof v === 'number' && v >= min && v <= max);
 
   if (!nombre || !metodo || !Number.isInteger(puntaje) || puntaje < 1 || puntaje > 5 ||
-      !positivo(gramos) || !positivo(agua_ml) || !positivo(temperatura) || temperatura > 100) {
+      !enRango(gramos, 5, 100) || !enRango(agua_ml, 20, 2000) ||
+      !enRango(temperatura, 70, 100)) {
     return res.status(400).json({ error: 'Datos inválidos' });
   }
 
@@ -34,6 +36,18 @@ app.post('/api/cafes', async (req, res) => {
     valores
   );
   res.status(201).json(rows[0]);
+});
+
+app.delete('/api/cafes/:id', async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id)) {
+    return res.status(400).json({ error: 'Id inválido' });
+  }
+  const { rowCount } = await db.query('DELETE FROM cafes WHERE id = $1', [id]);
+  if (!rowCount) {
+    return res.status(404).json({ error: 'No existe' });
+  }
+  res.status(204).end();
 });
 
 const PORT = process.env.PORT || 3000;
