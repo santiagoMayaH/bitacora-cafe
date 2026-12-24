@@ -6,6 +6,13 @@ app.use(express.json());
 
 const db = new pg.Pool({ connectionString: process.env.DATABASE_URL });
 
+const requiereClave = (req, res, next) => {
+  if (!process.env.CLAVE || req.get('x-clave') !== process.env.CLAVE) {
+    return res.status(401).json({ error: 'Clave incorrecta' });
+  }
+  next();
+};
+
 app.get('/api/cafes', async (req, res) => {
   const { rows } = await db.query('SELECT * FROM cafes ORDER BY id');
   res.json(rows);
@@ -14,11 +21,11 @@ app.get('/api/cafes', async (req, res) => {
 const columnas = ['nombre', 'metodo', 'puntaje', 'region', 'proceso',
   'tueste', 'molienda', 'gramos', 'agua_ml', 'temperatura', 'notas'];
 
-app.post('/api/cafes', async (req, res) => {
+app.post('/api/cafes', requiereClave, async (req, res) => {
   const cafe = req.body ?? {};
   const { nombre, metodo, puntaje, gramos, agua_ml, temperatura } = cafe;
 
-    const enRango = (v, min, max) =>
+  const enRango = (v, min, max) =>
     v == null || (typeof v === 'number' && v >= min && v <= max);
 
   if (!nombre || !metodo || !Number.isInteger(puntaje) || puntaje < 1 || puntaje > 5 ||
@@ -38,7 +45,7 @@ app.post('/api/cafes', async (req, res) => {
   res.status(201).json(rows[0]);
 });
 
-app.delete('/api/cafes/:id', async (req, res) => {
+app.delete('/api/cafes/:id', requiereClave, async (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id)) {
     return res.status(400).json({ error: 'Id inválido' });

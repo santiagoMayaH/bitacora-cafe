@@ -126,12 +126,18 @@ export class App {
       .join(' · ');
   }
 
-  protected eliminar(cafe: Cafe) {
-    if (!confirm(`¿Eliminar "${cafe.nombre}"?`)) return;
-    this.http.delete(`/api/cafes/${cafe.id}`).subscribe(() => {
-      this.cafes.update(lista => lista.filter(c => c.id !== cafe.id));
-      this.cargarEstadisticas();
-    });
+    protected eliminar(cafe: Cafe) {
+    const clave = prompt(`Para eliminar "${cafe.nombre}", escribe la clave:`);
+    if (!clave) return;
+
+    this.http.delete(`/api/cafes/${cafe.id}`, { headers: { 'x-clave': clave } })
+      .subscribe({
+        next: () => {
+          this.cafes.update(lista => lista.filter(c => c.id !== cafe.id));
+          this.cargarEstadisticas();
+        },
+        error: e => alert(e.status === 401 ? 'Clave incorrecta' : 'No se pudo eliminar')
+      });
   }
 
   protected metodo = signal('');
@@ -147,23 +153,28 @@ export class App {
     this.cargarEstadisticas();
   }
 
-  protected guardar(form: HTMLFormElement) {
+    protected guardar(form: HTMLFormElement) {
     const numericos = ['puntaje', 'gramos', 'agua_ml', 'temperatura'];
     const cafe = Object.fromEntries(
       [...new FormData(form)].map(([campo, valor]) => [
         campo,
-        valor === '' ? null : numericos.includes(campo) ? Number(valor) : valor,
-      ]),
+        valor === '' ? null : numericos.includes(campo) ? Number(valor) : valor
+      ])
     );
-
     cafe['notas'] = new FormData(form).getAll('notas').join(', ') || null;
 
-    this.http.post<Cafe>('/api/cafes', cafe).subscribe((nuevo) => {
-      this.cafes.update((lista) => [...lista, nuevo]);
-      form.reset();
-      this.cargarEstadisticas();
-      this.metodo.set('');
-      this.mostrarForm.set(false);
-    });
+    const clave = prompt('Escribe la clave para guardar:');
+    if (!clave) return;
+
+    this.http.post<Cafe>('/api/cafes', cafe, { headers: { 'x-clave': clave } })
+      .subscribe({
+        next: nuevo => {
+          this.cafes.update(lista => [...lista, nuevo]);
+          form.reset();
+          this.cargarEstadisticas();
+          this.mostrarForm.set(false);
+        },
+        error: e => alert(e.status === 401 ? 'Clave incorrecta' : 'No se pudo guardar')
+      });
   }
 }
