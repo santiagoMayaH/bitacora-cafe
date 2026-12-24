@@ -3,6 +3,7 @@ import pg from 'pg';
 
 const app = express();
 app.use(express.json());
+app.use(express.static('public')); // sirve la pantalla de Angular
 
 const db = new pg.Pool({ connectionString: process.env.DATABASE_URL });
 
