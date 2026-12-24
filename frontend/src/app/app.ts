@@ -17,6 +17,18 @@ interface Cafe {
   fecha: string;
 }
 
+interface Grupo { nombre: string; catas: number; promedio: number; }
+
+interface Estadisticas {
+  total: number;
+  distintos: number;
+  promedio: number | null;
+  metodos: Grupo[];
+  procesos: Grupo[];
+  regiones: Grupo[];
+  meses: { mes: string; cafes: number }[];
+}
+
 @Component({
   selector: 'app-root',
   templateUrl: './app.html',
@@ -24,6 +36,47 @@ interface Cafe {
 })
 export class App {
   private http = inject(HttpClient);
+    protected stats = signal<Estadisticas | null>(null);
+
+  protected grupos = computed(() => {
+    const s = this.stats();
+    return s ? [
+      { titulo: 'Método', datos: s.metodos },
+      { titulo: 'Proceso', datos: s.procesos },
+      { titulo: 'Región', datos: s.regiones }
+    ] : [];
+  });
+
+  private cargarEstadisticas() {
+    this.http.get<Estadisticas>('/api/estadisticas')
+      .subscribe(s => this.stats.set(s));
+  }
+
+  protected favorito(datos: Grupo[]) {
+    return datos.find(g => g.catas >= 2)?.nombre ?? 'Faltan catas';
+  }
+
+  protected colores = ['#3b82f6', '#f87171', '#fbbf24', '#34d399', '#a78bfa', '#f472b6', '#94a3b8'];
+
+  protected porcentaje(d: Grupo, datos: Grupo[]) {
+    const total = datos.reduce((suma, g) => suma + g.catas, 0);
+    return Math.round(d.catas * 100 / total);
+  }
+
+  protected pastel(datos: Grupo[]) {
+    const total = datos.reduce((suma, g) => suma + g.catas, 0);
+    let acumulado = 0;
+    const partes = datos.map((d, i) => {
+      const inicio = acumulado;
+      acumulado += d.catas * 100 / total;
+      return `${this.colores[i]} ${inicio}% ${acumulado}%`;
+    });
+    return `conic-gradient(${partes.join(', ')})`;
+  }
+
+  protected nombreMes(mes: string) {
+    return new Date(`${mes}-15`).toLocaleDateString('es-CO', { month: 'long', year: 'numeric' });
+  }
   protected cafes = signal<Cafe[]>([]);
   protected mostrarForm = signal(false);
   protected recientes = computed(() => [...this.cafes()].reverse());
@@ -77,6 +130,7 @@ export class App {
     if (!confirm(`¿Eliminar "${cafe.nombre}"?`)) return;
     this.http.delete(`/api/cafes/${cafe.id}`).subscribe(() => {
       this.cafes.update(lista => lista.filter(c => c.id !== cafe.id));
+      this.cargarEstadisticas();
     });
   }
 
@@ -90,6 +144,7 @@ export class App {
 
   constructor() {
     this.http.get<Cafe[]>('/api/cafes').subscribe((datos) => this.cafes.set(datos));
+    this.cargarEstadisticas();
   }
 
   protected guardar(form: HTMLFormElement) {
@@ -106,6 +161,7 @@ export class App {
     this.http.post<Cafe>('/api/cafes', cafe).subscribe((nuevo) => {
       this.cafes.update((lista) => [...lista, nuevo]);
       form.reset();
+      this.cargarEstadisticas();
       this.metodo.set('');
       this.mostrarForm.set(false);
     });

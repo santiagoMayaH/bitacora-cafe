@@ -128,3 +128,44 @@ summary {
   color: #a33;
   border-color: #d9a9a9;
 }
+.perfil {
+  margin-top: 40px;
+}
+.panel {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+}
+.panel article {
+  background: #f6eee6;
+  border-radius: 12px;
+  padding: 0 16px 16px;
+}
+.pastel {
+  width: 160px;
+  height: 160px;
+  border-radius: 50%;
+  margin: 0 auto 16px;
+}
+.leyenda {
+  font-size: 0.9rem;
+  margin-bottom: 6px;
+}
+.punto {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  margin-right: 6px;
+}
+.barra {
+  height: 14px;
+  background: white;
+  border-radius: 99px;
+  margin: 4px 0 12px;
+}
+.barra div {
+  height: 100%;
+  background: #3b82f6;
+  border-radius: 99px;
+}

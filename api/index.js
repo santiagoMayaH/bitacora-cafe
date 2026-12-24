@@ -50,5 +50,32 @@ app.delete('/api/cafes/:id', async (req, res) => {
   res.status(204).end();
 });
 
+app.get('/api/estadisticas', async (req, res) => {
+  const resumen = await db.query(`
+    SELECT COUNT(*)::int AS total,
+           COUNT(DISTINCT LOWER(nombre))::int AS distintos,
+           ROUND(AVG(puntaje), 1)::float AS promedio
+    FROM cafes`);
+
+  const agrupar = async columna => (await db.query(`
+    SELECT ${columna} AS nombre, COUNT(*)::int AS catas,
+           ROUND(AVG(puntaje), 1)::float AS promedio
+    FROM cafes WHERE ${columna} IS NOT NULL
+    GROUP BY ${columna} ORDER BY promedio DESC, catas DESC`)).rows;
+
+  const meses = await db.query(`
+    SELECT to_char(fecha AT TIME ZONE 'America/Bogota', 'YYYY-MM') AS mes,
+           COUNT(DISTINCT LOWER(nombre))::int AS cafes
+    FROM cafes GROUP BY mes ORDER BY mes`);
+
+  res.json({
+    ...resumen.rows[0],
+    metodos: await agrupar('metodo'),
+    procesos: await agrupar('proceso'),
+    regiones: await agrupar('region'),
+    meses: meses.rows
+  });
+});
+
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => console.log(`API en el puerto ${PORT}`));
